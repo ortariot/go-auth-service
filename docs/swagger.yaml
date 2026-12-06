@@ -1,0 +1,197 @@
+basePath: /
+definitions:
+  main.AuthResponse:
+    properties:
+      token:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJlbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VybmFtZSI6InRlc3R1c2VyIiwiZXhwIjoxNzk2NTk0Mzc4fQ.4AdcjW3m1vG...
+        type: string
+      user:
+        $ref: '#/definitions/main.User'
+    type: object
+  main.ErrorResponse:
+    properties:
+      error:
+        example: Invalid email or password
+        type: string
+    type: object
+  main.HealthResponse:
+    properties:
+      message:
+        example: Service is running
+        type: string
+      status:
+        example: ok
+        type: string
+    type: object
+  main.LoginRequest:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      password:
+        example: SecurePass123
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  main.RegisterRequest:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      password:
+        example: SecurePass123
+        type: string
+      username:
+        example: testuser
+        type: string
+    required:
+    - email
+    - password
+    - username
+    type: object
+  main.User:
+    properties:
+      created_at:
+        type: string
+      email:
+        example: user@example.com
+        type: string
+      id:
+        example: 1
+        type: integer
+      username:
+        example: testuser
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: |-
+    Сервис безопасной аутентификации: регистрация (bcrypt), вход (JWT), профиль.
+    Все SQL-запросы параметризованы. Для защищённых эндпоинтов передавайте
+    заголовок "Authorization: Bearer <токен>".
+  title: Secure Auth Service API
+  version: "1.0"
+paths:
+  /health:
+    get:
+      description: Проверяет, что сервис работает и подключён к базе данных
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Сервис работает
+          schema:
+            $ref: '#/definitions/main.HealthResponse'
+        "503":
+          description: Нет соединения с базой данных
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Проверка состояния сервиса
+      tags:
+      - health
+  /login:
+    post:
+      consumes:
+      - application/json
+      description: Проверяет email и пароль (bcrypt) и возвращает JWT-токен
+      parameters:
+      - description: Данные для входа
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/main.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Успешный вход, токен выдан
+          schema:
+            $ref: '#/definitions/main.AuthResponse'
+        "400":
+          description: Невалидный запрос
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "401":
+          description: Неверный email или пароль
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Вход в систему
+      tags:
+      - auth
+  /profile:
+    get:
+      description: Возвращает данные текущего аутентифицированного пользователя. Требует
+        JWT-токен в заголовке Authorization.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Профиль пользователя
+          schema:
+            $ref: '#/definitions/main.User'
+        "401":
+          description: Токен отсутствует или невалиден
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "404":
+          description: Пользователь не найден
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Получить профиль пользователя
+      tags:
+      - users
+  /register:
+    post:
+      consumes:
+      - application/json
+      description: 'Создаёт нового пользователя: пароль хешируется bcrypt, выдаётся
+        JWT-токен. Email и username уникальны.'
+      parameters:
+      - description: Данные для регистрации
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/main.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Пользователь создан, токен выдан
+          schema:
+            $ref: '#/definitions/main.AuthResponse'
+        "400":
+          description: Невалидные данные запроса
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "409":
+          description: Email или username уже заняты
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Регистрация пользователя
+      tags:
+      - auth
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
